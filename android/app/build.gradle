@@ -78,12 +78,28 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.vinastudy"
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += [
+            '-Xno-param-assertions',
+            '-Xno-call-assertions',
+            '-Xno-receiver-assertions',
+            '-Xsuppress-version-warnings',
+            '-Xskip-metadata-version-check'
+        ]
+    }
     defaultConfig {
         applicationId "com.vinastudy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 8
+        versionName "1.0.8"
     }
     signingConfigs {
         debug {
@@ -91,6 +107,12 @@ android {
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
+        }
+        release {
+            storeFile file(MYAPP_RELEASE_STORE_FILE)
+            storePassword MYAPP_RELEASE_STORE_PASSWORD
+            keyAlias MYAPP_RELEASE_KEY_ALIAS
+            keyPassword MYAPP_RELEASE_KEY_PASSWORD
         }
     }
     buildTypes {
@@ -100,7 +122,8 @@ android {
         release {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            //signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
@@ -115,5 +138,21 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+
+    // Exclude problematic dependencies
+    configurations.all {
+        exclude group: 'io.coil-kt.coil3', module: 'coil-svg'
+        exclude group: 'io.coil-kt.coil3', module: 'coil-network-core'
+        exclude group: 'io.coil-kt.coil3', module: 'coil-core'
+        exclude group: 'io.coil-kt.coil3', module: 'coil'
+        exclude group: 'io.coil-kt.coil3', module: 'coil-network-okhttp-jvm'
+
+
+        resolutionStrategy {
+            force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+        }
     }
 }

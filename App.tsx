@@ -1,131 +1,168 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useState, useEffect } from 'react';
+import { SafeAreaView, StatusBar, View, Text, Alert } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { Modal, Portal, TextInput, Button, Provider as PaperProvider } from 'react-native-paper';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import React from 'react';
-import type {PropsWithChildren} from 'react';
-import {
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+const STORAGE_KEY = 'SO_QUAY';
+const IP_STORAGE_KEY = 'IP_ADDRESS';
+const DEFAULT_IP = '192.168.1.172';
 
-import {
-  Colors,
-  DebugInstructions,
-  Header,
-  LearnMoreLinks,
-  ReloadInstructions,
-} from 'react-native/Libraries/NewAppScreen';
+const App = () => {
+    const [soQuay, setSoQuay] = useState<string>('');
+    const [ipAddress, setIpAddress] = useState<string>('');
+    const [showModal, setShowModal] = useState<boolean>(false);
+    const [inputSoQuay, setInputSoQuay] = useState<string>('');
+    const [inputIpAddress, setInputIpAddress] = useState<string>(DEFAULT_IP);
+    const [isLoading, setIsLoading] = useState<boolean>(true);
 
-type SectionProps = PropsWithChildren<{
-  title: string;
-}>;
+    // Kiểm tra dữ liệu đã lưu khi app khởi động
+    useEffect(() => {
+        checkStoredData();
+    }, []);
 
-function Section({children, title}: SectionProps): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
-  return (
-    <View style={styles.sectionContainer}>
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            color: isDarkMode ? Colors.white : Colors.black,
-          },
-        ]}>
-        {title}
-      </Text>
-      <Text
-        style={[
-          styles.sectionDescription,
-          {
-            color: isDarkMode ? Colors.light : Colors.dark,
-          },
-        ]}>
-        {children}
-      </Text>
-    </View>
-  );
-}
+    const checkStoredData = async () => {
+        try {
+            const savedSoQuay = await AsyncStorage.getItem(STORAGE_KEY);
+            const savedIpAddress = await AsyncStorage.getItem(IP_STORAGE_KEY);
 
-function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+            if (savedSoQuay && savedIpAddress) {
+                setSoQuay(savedSoQuay);
+                setIpAddress(savedIpAddress);
+                setIsLoading(false);
+            } else {
+                // Nếu chưa có dữ liệu, hiển thị modal với IP mặc định
+                if (savedIpAddress) {
+                    setInputIpAddress(savedIpAddress);
+                }
+                setShowModal(true);
+                setIsLoading(false);
+            }
+        } catch (error) {
+            console.error('Lỗi khi đọc dữ liệu:', error);
+            setShowModal(true);
+            setIsLoading(false);
+        }
+    };
 
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? Colors.darker : Colors.lighter,
-  };
+    const validateIP = (ip: string) => {
+        const ipRegex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+        return ipRegex.test(ip);
+    };
 
-  /*
-   * To keep the template simple and small we're adding padding to prevent view
-   * from rendering under the System UI.
-   * For bigger apps the reccomendation is to use `react-native-safe-area-context`:
-   * https://github.com/AppAndFlow/react-native-safe-area-context
-   *
-   * You can read more about it here:
-   * https://github.com/react-native-community/discussions-and-proposals/discussions/827
-   */
-  const safePadding = '5%';
 
-  return (
-    <View style={backgroundStyle}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={backgroundStyle.backgroundColor}
-      />
-      <ScrollView
-        style={backgroundStyle}>
-        <View style={{paddingRight: safePadding}}>
-          <Header/>
-        </View>
-        <View
-          style={{
-            backgroundColor: isDarkMode ? Colors.black : Colors.white,
-            paddingHorizontal: safePadding,
-            paddingBottom: safePadding,
-          }}>
-          <Section title="Step One">
-            Edit <Text style={styles.highlight}>App.tsx</Text> to change this
-            screen and then come back to see your edits.
-          </Section>
-          <Section title="See Your Changes">
-            <ReloadInstructions />
-          </Section>
-          <Section title="Debug">
-            <DebugInstructions />
-          </Section>
-          <Section title="Learn More">
-            Read the docs to discover what to do next:
-          </Section>
-          <LearnMoreLinks />
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
+    const saveData = async () => {
+        const trimmedSoQuay = inputSoQuay.trim();
+        const trimmedIpAddress = inputIpAddress.trim();
 
-const styles = StyleSheet.create({
-  sectionContainer: {
-    marginTop: 32,
-    paddingHorizontal: 24,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  sectionDescription: {
-    marginTop: 8,
-    fontSize: 18,
-    fontWeight: '400',
-  },
-  highlight: {
-    fontWeight: '700',
-  },
-});
+        if (trimmedSoQuay === '') {
+            Alert.alert('Thông báo', 'Vui lòng nhập số quầy!');
+            return;
+        }
+
+        if (trimmedIpAddress === '') {
+            Alert.alert('Thông báo', 'Vui lòng nhập địa chỉ IP!');
+            return;
+        }
+
+        // Validation số nguyên dương cho số quầy
+        const soQuayNumber = parseInt(trimmedSoQuay, 10);
+        if (isNaN(soQuayNumber) || soQuayNumber <= 0 || !Number.isInteger(soQuayNumber)) {
+            Alert.alert('Thông báo', 'Số quầy phải là số nguyên dương (ví dụ: 1, 2, 3...)!');
+            return;
+        }
+
+        // Validation IP address
+        if (!validateIP(trimmedIpAddress)) {
+            Alert.alert('Thông báo', 'Địa chỉ IP không hợp lệ! Vui lòng nhập đúng định dạng (ví dụ: 192.168.1.172)');
+            return;
+        }
+
+        try {
+            await AsyncStorage.setItem(STORAGE_KEY, trimmedSoQuay);
+            await AsyncStorage.setItem(IP_STORAGE_KEY, trimmedIpAddress);
+            setSoQuay(trimmedSoQuay);
+            setIpAddress(trimmedIpAddress);
+            setShowModal(false);
+            setInputSoQuay('');
+            setInputIpAddress(DEFAULT_IP);
+        } catch (error) {
+            console.error('Lỗi khi lưu dữ liệu:', error);
+            Alert.alert('Lỗi', 'Có lỗi xảy ra khi lưu dữ liệu!');
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <SafeAreaView style={{ flex: 1 }}>
+                <StatusBar barStyle="dark-content" />
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text>Đang tải...</Text>
+                </View>
+            </SafeAreaView>
+        );
+    }
+
+    return (
+        <PaperProvider>
+            <SafeAreaView style={{ flex: 1 }}>
+                <StatusBar barStyle="dark-content" />
+
+                {soQuay && ipAddress && (
+                    <WebView
+                        source={{ uri: `http://${ipAddress}:5173/lcdquay${soQuay}.html` }}
+                        startInLoadingState
+                        javaScriptEnabled
+                        domStorageEnabled
+                        style={{ flex: 1 }}
+                    />
+                )}
+
+                <Portal>
+                    <Modal
+                        visible={showModal}
+                        dismissable={false}
+                        contentContainerStyle={{ backgroundColor: 'white', padding: 20, margin: 20, borderRadius: 8 }}
+                    >
+                        <Text style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 10, textAlign: 'center' }}>Cấu hình ứng dụng</Text>
+                        <Text style={{ fontSize: 16, marginBottom: 20, textAlign: 'center', color: '#666' }}>
+                            Vui lòng nhập địa chỉ IP và số quầy để tiếp tục sử dụng ứng dụng
+                        </Text>
+
+                        <TextInput
+                            label="Địa chỉ IP"
+                            value={inputIpAddress}
+                            onChangeText={setInputIpAddress}
+                            mode="outlined"
+                            keyboardType="default"
+                            autoFocus={false}
+                            style={{ marginBottom: 15 }}
+                            placeholder="Ví dụ: 192.168.1.172"
+                        />
+
+                        <TextInput
+                            label="Số quầy"
+                            value={inputSoQuay}
+                            onChangeText={setInputSoQuay}
+                            mode="outlined"
+                            keyboardType="numeric"
+                            autoFocus={false}
+                            style={{ marginBottom: 20 }}
+                            placeholder="Nhập số nguyên dương (ví dụ: 1, 2, 3...)"
+                        />
+
+                        <Button
+                            mode="contained"
+                            onPress={saveData}
+                            style={{ marginTop: 10 }}
+                        >
+                            Lưu cấu hình
+                        </Button>
+                    </Modal>
+                </Portal>
+            </SafeAreaView>
+        </PaperProvider>
+    );
+};
 
 export default App;
